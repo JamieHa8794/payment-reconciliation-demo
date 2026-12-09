@@ -4,6 +4,8 @@ A browser app for comparing a health plan’s expected provider payments with a 
 
 Built with React, TypeScript, and Vite. Papa Parse reads the CSV files.
 
+![Payment reconciliation for RUN-001 showing a $20 discrepancy, two reported amounts for PAY-004, and one unexpected reference in the uploaded report.](docs/screenshots/reconciliation.png)
+
 ## Setup
 
 From the project directory, install the dependencies and start the development server:
