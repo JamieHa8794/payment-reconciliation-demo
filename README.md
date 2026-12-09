@@ -1,6 +1,6 @@
 # Payment Reconciliation Demo
 
-A browser app for comparing a health plan’s expected provider payments with a processor report. Using one fictional payment run, an administrator can identify discrepancies, inspect the original report, and request review of an individual payment or the report as a whole.
+A web app for comparing a health plan’s expected provider payments with a processor report. Using one fictional payment run, an administrator can identify discrepancies, inspect the original report, and request review of an individual payment or the report as a whole.
 
 Built with React, TypeScript, and Vite. Papa Parse reads the CSV files.
 
