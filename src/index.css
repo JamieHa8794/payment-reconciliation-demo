@@ -32,6 +32,15 @@ section a {
   margin-right: 1rem;
 }
 
+.button-link {
+  display: inline-block;
+  border: 1px solid #767676;
+  border-radius: 2px;
+  padding: 0.15rem 0.5rem;
+  color: inherit;
+  text-decoration: none;
+}
+
 section p[role='alert'] {
   color: #a00;
 }
@@ -49,11 +58,10 @@ caption {
 
 th,
 td {
-  padding: 0.5rem 1rem 0.5rem 0;
+  padding: 0.5rem 0.75rem;
   text-align: left;
 }
 
 .amount {
-  padding-right: 0;
   text-align: right;
 }
