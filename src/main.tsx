@@ -39,20 +39,28 @@ function formatDifference(cents: number | undefined): string {
 }
 
 function App() {
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [report, setReport] = useState<ReportPayment[]>([]);
+  const [reportFilename, setReportFilename] = useState('');
   const [error, setError] = useState('');
   const [comparison, setComparison] = useState<ReconciliationResult[]>([]);
+  const [comparisonFilename, setComparisonFilename] = useState('');
+  const [isProcessing, setIsProcessing] = useState(false);
 
-  const handleReportChange = async (event: ChangeEvent<HTMLInputElement>) => {
+  const handleFileSelect = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    setReport([]);
-    setComparison([]);
+    setSelectedFile(file ?? null);
+    setError('');
+  };
+
+  const handleUpload = async () => {
+    if (!selectedFile) return;
+
+    setIsProcessing(true);
     setError('');
 
-    if (!file) return;
-
     try {
-      const csv = await file.text();
+      const csv = await selectedFile.text();
       const parsed = Papa.parse<string[]>(csv, { skipEmptyLines: true });
 
       if (parsed.errors.length > 0) {
@@ -106,30 +114,25 @@ function App() {
       });
 
       setReport(parsedReport);
+      setReportFilename(selectedFile.name);
+      setComparison(reconcilePayments(paymentRun.expectedPayments, parsedReport));
+      setComparisonFilename(selectedFile.name);
     } catch (reportError) {
       setError(
         reportError instanceof Error
           ? reportError.message
           : 'The report could not be read.',
       );
+    } finally {
+      setIsProcessing(false);
     }
-  };
-
-  const handleCompare = () => {
-    setComparison(reconcilePayments(paymentRun.expectedPayments, report));
   };
 
   return (
     <main>
       <h1>Payment Reconciliation</h1>
       <p>Payment run {paymentRun.runId}</p>
-      <p>
-        {comparison.length > 0
-          ? 'Comparison complete'
-          : report.length > 0
-            ? 'Ready to compare'
-            : 'Awaiting report'}
-      </p>
+      <p>{comparison.length > 0 ? 'Comparison complete' : 'Awaiting report'}</p>
 
       <section aria-labelledby="processor-report-heading">
         <h2 id="processor-report-heading">Processor report</h2>
@@ -138,19 +141,22 @@ function App() {
           id="report-csv"
           type="file"
           accept=".csv"
-          onChange={handleReportChange}
+          onChange={handleFileSelect}
         />
+        <button
+          type="button"
+          onClick={handleUpload}
+          disabled={!selectedFile || isProcessing}
+        >
+          {isProcessing ? 'Uploading report…' : 'Upload report'}
+        </button>
         <a href="/samples/run-001-matched.csv" download>
           Download sample CSV
         </a>
-        {report.length > 0 && (
-          <button type="button" onClick={handleCompare}>
-            Compare report
-          </button>
-        )}
         {error && <p role="alert">{error}</p>}
-        {report.length > 0 && (
+        {report.length > 0 && reportFilename && (
           <>
+            <p>Report: {reportFilename}</p>
             <table>
               <caption>Report preview</caption>
               <thead>
@@ -204,7 +210,7 @@ function App() {
 
       {comparison.length > 0 && (
         <table>
-          <caption>Comparison results</caption>
+          <caption>Comparison results — {comparisonFilename}</caption>
           <thead>
             <tr>
               <th scope="col">Payment reference</th>
