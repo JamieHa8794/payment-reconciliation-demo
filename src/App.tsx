@@ -28,6 +28,9 @@ export function App() {
   >([]);
   const openedByButton = useRef<HTMLButtonElement | null>(null);
   const currentUpload = uploads[uploads.length - 1];
+  const allPaymentsMatched = currentUpload?.comparison.every(
+    (result) => result.status === 'matched',
+  );
 
   const handleSuccessfulUpload = (rows: ReportPayment[], filename: string) => {
     const comparison = reconcilePayments(paymentRun.expectedPayments, rows);
@@ -75,11 +78,28 @@ export function App() {
   return (
     <main>
       <h1>Payment Reconciliation</h1>
-      <p>Payment run {paymentRun.runId}</p>
-      <p>{currentUpload ? 'Comparison complete' : 'Awaiting report'}</p>
+      <p className="run-metadata">
+        <span>Payment run {paymentRun.runId}</span>
+        <span
+          className={`status-badge ${
+            !currentUpload
+              ? 'status-awaiting'
+              : allPaymentsMatched
+                ? 'status-all-matched'
+                : 'status-discrepancies'
+          }`}
+        >
+          {!currentUpload
+            ? 'Awaiting report'
+            : allPaymentsMatched
+              ? 'All payments matched'
+              : 'Discrepancies found'}
+        </span>
+      </p>
 
       <ReportUploadForm
         runId={paymentRun.runId}
+        showInitialInstruction={!currentUpload}
         onUpload={handleSuccessfulUpload}
       />
       <ExpectedPaymentsTable

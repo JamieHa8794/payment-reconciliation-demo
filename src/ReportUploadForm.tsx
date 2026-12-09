@@ -4,10 +4,15 @@ import type { ReportPayment } from './types';
 
 type ReportUploadFormProps = {
   runId: string;
+  showInitialInstruction: boolean;
   onUpload: (rows: ReportPayment[], filename: string) => void;
 };
 
-export function ReportUploadForm({ runId, onUpload }: ReportUploadFormProps) {
+export function ReportUploadForm({
+  runId,
+  showInitialInstruction,
+  onUpload,
+}: ReportUploadFormProps) {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [error, setError] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
@@ -37,24 +42,38 @@ export function ReportUploadForm({ runId, onUpload }: ReportUploadFormProps) {
 
   return (
     <section aria-labelledby="processor-report-heading">
-      <h2 id="processor-report-heading">Processor report</h2>
-      <label htmlFor="report-csv">Choose report CSV</label>
-      <input
-        id="report-csv"
-        type="file"
-        accept=".csv"
-        onChange={handleFileSelect}
-      />
-      <button
-        type="button"
-        onClick={handleUpload}
-        disabled={!selectedFile || isProcessing}
-      >
-        {isProcessing ? 'Uploading report…' : 'Upload report'}
-      </button>
-      <a href="/samples/run-001-matched.csv" download>
-        Download sample CSV
-      </a>
+      <div className="upload-header">
+        <h2 id="processor-report-heading">Processor report</h2>
+        <a href="/samples/run-001-matched.csv" download>
+          Download sample CSV
+        </a>
+      </div>
+      <div className="upload-controls">
+        <label className="file-picker" htmlFor="report-csv">
+          Choose report CSV
+          <input
+            id="report-csv"
+            type="file"
+            accept=".csv"
+            onChange={handleFileSelect}
+          />
+        </label>
+        <span className="selected-filename">
+          {selectedFile?.name ?? 'No file selected'}
+        </span>
+        <button
+          type="button"
+          onClick={handleUpload}
+          disabled={!selectedFile || isProcessing}
+        >
+          {isProcessing ? 'Uploading report…' : 'Upload report'}
+        </button>
+      </div>
+      {showInitialInstruction && (
+        <p className="upload-instruction">
+          Upload a processor CSV to compare these payments.
+        </p>
+      )}
       {error && <p role="alert">{error}</p>}
     </section>
   );

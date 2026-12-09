@@ -14,6 +14,7 @@ export function UploadedReportsTable({
   return (
     <section aria-labelledby="uploaded-reports-heading">
       <h2 id="uploaded-reports-heading">Uploaded reports</h2>
+      <div className="table-container">
       <table>
         <thead>
           <tr>
@@ -39,7 +40,11 @@ export function UploadedReportsTable({
                   {unexpectedCount > 0
                     ? `${unexpectedCount} unexpected reference${unexpectedCount === 1 ? '' : 's'}`
                     : 'None'}
-                  {reviewRequested && ' · Review requested'}
+                  {reviewRequested && (
+                    <span className="status-badge status-awaiting review-requested-badge">
+                      Review requested
+                    </span>
+                  )}
                 </td>
                 <td>
                   <button
@@ -54,6 +59,7 @@ export function UploadedReportsTable({
           })}
         </tbody>
       </table>
+      </div>
     </section>
   );
 }

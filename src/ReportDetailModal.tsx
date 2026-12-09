@@ -36,18 +36,11 @@ export function ReportDetailModal({
         aria-modal="true"
         aria-labelledby="report-modal-heading"
       >
-        <h2 id="report-modal-heading">{upload.filename}</h2>
-        <button type="button" onClick={onClose}>
-          Close
-        </button>
-        {hasUnexpectedReferences &&
-          (reviewRequested ? (
-            <p>Review requested</p>
-          ) : (
-            <button type="button" onClick={() => onRequestReview(upload)}>
-              Request report review
-            </button>
-          ))}
+        <div className="modal-header">
+          <h2 id="report-modal-heading">{upload.filename}</h2>
+          <button type="button" onClick={onClose}>Close</button>
+        </div>
+        <div className="table-container">
         <table>
           <caption>Report preview</caption>
           <thead>
@@ -74,12 +67,30 @@ export function ReportDetailModal({
                       payment.reportedAmountCents / 100,
                     )}
                   </td>
-                  <td>{isUnexpected ? 'Unexpected reference' : '—'}</td>
+                  <td className={isUnexpected ? 'unexpected-note' : 'ordinary-note'}>
+                    {isUnexpected ? 'Unexpected reference' : '—'}
+                  </td>
                 </tr>
               );
             })}
           </tbody>
         </table>
+        </div>
+        {hasUnexpectedReferences && (
+          <div className="modal-footer">
+            {reviewRequested ? (
+              <span className="status-badge status-awaiting">Review requested</span>
+            ) : (
+              <button
+                className="primary-button"
+                type="button"
+                onClick={() => onRequestReview(upload)}
+              >
+                Request report review
+              </button>
+            )}
+          </div>
+        )}
       </section>
     </div>
   );

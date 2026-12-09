@@ -17,19 +17,23 @@ export function ExpectedPaymentsTable({
   onRequestReview,
 }: ExpectedPaymentsTableProps) {
   return (
-    <table>
+    <div className="table-container expected-payments-container">
+    <table className="expected-payments-table">
       <caption>
-        Expected payments{currentUpload && ` — ${currentUpload.filename}`}
+        <span className="table-heading">Expected payments</span>
+        <span className="table-heading-secondary">
+          {currentUpload ? currentUpload.filename : 'No report uploaded'} · USD
+        </span>
       </caption>
       <thead>
         <tr>
-          <th scope="col">Payment reference</th>
+          <th scope="col">Reference</th>
           <th scope="col">Provider</th>
           <th scope="col" className="amount">
-            Expected amount (USD)
+            Expected
           </th>
           <th scope="col" className="amount">
-            Reported amount(s) (USD)
+            Reported
           </th>
           <th scope="col" className="amount">
             Difference
@@ -86,7 +90,9 @@ export function ExpectedPaymentsTable({
               <td>
                 {result && result.status !== 'matched' ? (
                   reviewRequested ? (
-                    'Review requested'
+                    <span className="status-badge status-awaiting">
+                      Review requested
+                    </span>
                   ) : (
                     <button
                       type="button"
@@ -95,7 +101,7 @@ export function ExpectedPaymentsTable({
                         onRequestReview(currentUpload.id, result)
                       }
                     >
-                      Request payment review
+                      Request review
                     </button>
                   )
                 ) : (
@@ -107,5 +113,6 @@ export function ExpectedPaymentsTable({
         })}
       </tbody>
     </table>
+    </div>
   );
 }
