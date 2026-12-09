@@ -185,7 +185,9 @@ function App() {
       </section>
 
       <table>
-        <caption>Expected payments</caption>
+        <caption>
+          Expected payments{comparisonFilename && ` — ${comparisonFilename}`}
+        </caption>
         <thead>
           <tr>
             <th scope="col">Payment reference</th>
@@ -193,44 +195,28 @@ function App() {
             <th scope="col" className="amount">
               Expected amount (USD)
             </th>
+            <th scope="col" className="amount">
+              Reported amount(s) (USD)
+            </th>
+            <th scope="col" className="amount">Difference</th>
+            <th scope="col">Comparison result</th>
           </tr>
         </thead>
         <tbody>
-          {paymentRun.expectedPayments.map((payment) => (
-            <tr key={payment.paymentReference}>
-              <td>{payment.paymentReference}</td>
-              <td>{payment.providerName}</td>
-              <td className="amount">
-                {currencyFormatter.format(payment.expectedAmountCents / 100)}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+          {paymentRun.expectedPayments.map((payment) => {
+            const result = comparison.find(
+              (item) => item.paymentReference === payment.paymentReference,
+            );
 
-      {comparison.length > 0 && (
-        <table>
-          <caption>Comparison results — {comparisonFilename}</caption>
-          <thead>
-            <tr>
-              <th scope="col">Payment reference</th>
-              <th scope="col" className="amount">Expected amount (USD)</th>
-              <th scope="col" className="amount">Reported amount(s) (USD)</th>
-              <th scope="col">Status</th>
-              <th scope="col" className="amount">Difference</th>
-            </tr>
-          </thead>
-          <tbody>
-            {comparison.map((result) => (
-              <tr key={result.paymentReference}>
-                <td>{result.paymentReference}</td>
+            return (
+              <tr key={payment.paymentReference}>
+                <td>{payment.paymentReference}</td>
+                <td>{payment.providerName}</td>
                 <td className="amount">
-                  {result.expectedPayment
-                    ? currencyFormatter.format(result.expectedPayment.expectedAmountCents / 100)
-                    : '—'}
+                  {currencyFormatter.format(payment.expectedAmountCents / 100)}
                 </td>
                 <td className="amount">
-                  {result.reportRows.length > 0
+                  {result?.reportRows.length
                     ? result.reportRows.map((reportedRow, index) => (
                         <div key={index}>
                           {currencyFormatter.format(reportedRow.reportedAmountCents / 100)}
@@ -238,13 +224,24 @@ function App() {
                       ))
                     : '—'}
                 </td>
-                <td>{result.status}</td>
-                <td className="amount">{formatDifference(result.differenceCents)}</td>
+                <td className="amount">
+                  {formatDifference(result?.differenceCents)}
+                </td>
+                <td>
+                  {result ? (
+                    <span className={`status-chip status-${result.status.replace(/ /g, '-')}`}>
+                      {result.status}
+                    </span>
+                  ) : (
+                    '—'
+                  )}
+                </td>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+            );
+          })}
+        </tbody>
+      </table>
+
     </main>
   );
 }
