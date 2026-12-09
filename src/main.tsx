@@ -1,4 +1,10 @@
-import { ChangeEvent, StrictMode, useState } from 'react';
+import {
+  ChangeEvent,
+  StrictMode,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { createRoot } from 'react-dom/client';
 import Papa from 'papaparse';
 import './index.css';
@@ -16,6 +22,14 @@ const currencyFormatter = new Intl.NumberFormat('en-US', {
 type ReportPayment = {
   paymentReference: string;
   reportedAmountCents: number;
+};
+
+type UploadedReport = {
+  id: string;
+  filename: string;
+  uploadedAt: Date;
+  rows: ReportPayment[];
+  comparison: ReconciliationResult[];
 };
 
 const requiredColumns = ['run_id', 'payment_reference', 'reported_amount_usd'];
@@ -40,12 +54,13 @@ function formatDifference(cents: number | undefined): string {
 
 function App() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [report, setReport] = useState<ReportPayment[]>([]);
-  const [reportFilename, setReportFilename] = useState('');
   const [error, setError] = useState('');
   const [comparison, setComparison] = useState<ReconciliationResult[]>([]);
   const [comparisonFilename, setComparisonFilename] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
+  const [uploads, setUploads] = useState<UploadedReport[]>([]);
+  const [selectedUpload, setSelectedUpload] = useState<UploadedReport | null>(null);
+  const openedByButton = useRef<HTMLButtonElement | null>(null);
 
   const handleFileSelect = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -113,9 +128,20 @@ function App() {
         };
       });
 
-      setReport(parsedReport);
-      setReportFilename(selectedFile.name);
-      setComparison(reconcilePayments(paymentRun.expectedPayments, parsedReport));
+      const uploadedComparison = reconcilePayments(
+        paymentRun.expectedPayments,
+        parsedReport,
+      );
+      const successfulUpload: UploadedReport = {
+        id: crypto.randomUUID(),
+        filename: selectedFile.name,
+        uploadedAt: new Date(),
+        rows: parsedReport,
+        comparison: uploadedComparison,
+      };
+
+      setUploads((currentUploads) => [...currentUploads, successfulUpload]);
+      setComparison(uploadedComparison);
       setComparisonFilename(selectedFile.name);
     } catch (reportError) {
       setError(
@@ -127,6 +153,22 @@ function App() {
       setIsProcessing(false);
     }
   };
+
+  const closeReportModal = () => {
+    setSelectedUpload(null);
+    openedByButton.current?.focus();
+  };
+
+  useEffect(() => {
+    if (!selectedUpload) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') closeReportModal();
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [selectedUpload]);
 
   return (
     <main>
@@ -154,34 +196,6 @@ function App() {
           Download sample CSV
         </a>
         {error && <p role="alert">{error}</p>}
-        {report.length > 0 && reportFilename && (
-          <>
-            <p>Report: {reportFilename}</p>
-            <table>
-              <caption>Report preview</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Payment reference</th>
-                  <th scope="col" className="amount">
-                    Reported amount (USD)
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {report.map((payment, index) => (
-                  <tr key={`${payment.paymentReference}-${index}`}>
-                    <td>{payment.paymentReference}</td>
-                    <td className="amount">
-                      {currencyFormatter.format(
-                        payment.reportedAmountCents / 100,
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </>
-        )}
       </section>
 
       <table>
@@ -241,6 +255,95 @@ function App() {
           })}
         </tbody>
       </table>
+
+      <section aria-labelledby="uploaded-reports-heading">
+        <h2 id="uploaded-reports-heading">Uploaded reports</h2>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Filename</th>
+              <th scope="col">Uploaded</th>
+              <th scope="col">Unexpected references</th>
+              <th scope="col">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {uploads.map((upload) => {
+              const unexpectedCount = upload.comparison.filter(
+                (result) => result.status === 'unexpected report reference',
+              ).length;
+
+              return (
+                <tr key={upload.id}>
+                  <td>{upload.filename}</td>
+                  <td>{upload.uploadedAt.toLocaleString()}</td>
+                  <td>
+                    {unexpectedCount > 0
+                      ? `${unexpectedCount} unexpected reference${unexpectedCount === 1 ? '' : 's'}`
+                      : 'None'}
+                  </td>
+                  <td>
+                    <button
+                      type="button"
+                      onClick={(event) => {
+                        openedByButton.current = event.currentTarget;
+                        setSelectedUpload(upload);
+                      }}
+                    >
+                      View report
+                    </button>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </section>
+
+      {selectedUpload && (
+        <div className="modal-backdrop" role="presentation">
+          <section
+            className="modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="report-modal-heading"
+          >
+            <h2 id="report-modal-heading">{selectedUpload.filename}</h2>
+            <button type="button" onClick={closeReportModal}>
+              Close
+            </button>
+            <table>
+              <caption>Report preview</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Payment reference</th>
+                  <th scope="col" className="amount">Reported amount (USD)</th>
+                  <th scope="col">Note</th>
+                </tr>
+              </thead>
+              <tbody>
+                {selectedUpload.rows.map((payment, index) => {
+                  const isUnexpected = selectedUpload.comparison.some(
+                    (result) =>
+                      result.paymentReference === payment.paymentReference &&
+                      result.status === 'unexpected report reference',
+                  );
+
+                  return (
+                    <tr key={`${selectedUpload.id}-${index}`}>
+                      <td>{payment.paymentReference}</td>
+                      <td className="amount">
+                        {currencyFormatter.format(payment.reportedAmountCents / 100)}
+                      </td>
+                      <td>{isUnexpected ? 'Unexpected reference' : '—'}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </section>
+        </div>
+      )}
 
     </main>
   );
