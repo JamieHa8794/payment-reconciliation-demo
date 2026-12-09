@@ -18,6 +18,20 @@ main {
   padding: 2rem;
 }
 
+section {
+  margin-top: 1.5rem;
+}
+
+section h2 {
+  margin-bottom: 0.75rem;
+}
+
+section label,
+section input,
+section a {
+  margin-right: 1rem;
+}
+
 table {
   border-collapse: collapse;
   margin-top: 1.5rem;

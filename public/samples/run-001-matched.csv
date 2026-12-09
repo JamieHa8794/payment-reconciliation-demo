@@ -1,0 +1,6 @@
+run_id,payment_reference,reported_amount_usd
+RUN-001,PAY-003,450.00
+RUN-001,PAY-001,125.00
+RUN-001,PAY-005,210.00
+RUN-001,PAY-002,98.76
+RUN-001,PAY-004,73.25

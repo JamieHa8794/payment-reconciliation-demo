@@ -15,6 +15,15 @@ createRoot(document.getElementById('root')!).render(
       <p>Payment run {paymentRun.runId}</p>
       <p>Awaiting report</p>
 
+      <section aria-labelledby="processor-report-heading">
+        <h2 id="processor-report-heading">Processor report</h2>
+        <label htmlFor="report-csv">Choose report CSV</label>
+        <input id="report-csv" type="file" accept=".csv" />
+        <a href="/samples/run-001-matched.csv" download>
+          Download sample CSV
+        </a>
+      </section>
+
       <table>
         <caption>Expected payments</caption>
         <thead>
