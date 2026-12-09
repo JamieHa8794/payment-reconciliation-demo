@@ -32,6 +32,17 @@ type UploadedReport = {
   comparison: ReconciliationResult[];
 };
 
+type ReportReviewRequest = {
+  uploadId: string;
+  paymentReferences: string[];
+};
+
+type PaymentReviewRequest = {
+  uploadId: string;
+  paymentReference: string;
+  status: ReconciliationResult['status'];
+};
+
 const requiredColumns = ['run_id', 'payment_reference', 'reported_amount_usd'];
 
 function parseAmountToCents(value: string, rowNumber: number): number {
@@ -57,9 +68,12 @@ function App() {
   const [error, setError] = useState('');
   const [comparison, setComparison] = useState<ReconciliationResult[]>([]);
   const [comparisonFilename, setComparisonFilename] = useState('');
+  const [comparisonUploadId, setComparisonUploadId] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
   const [uploads, setUploads] = useState<UploadedReport[]>([]);
   const [selectedUpload, setSelectedUpload] = useState<UploadedReport | null>(null);
+  const [reviewRequests, setReviewRequests] = useState<ReportReviewRequest[]>([]);
+  const [paymentReviewRequests, setPaymentReviewRequests] = useState<PaymentReviewRequest[]>([]);
   const openedByButton = useRef<HTMLButtonElement | null>(null);
 
   const handleFileSelect = (event: ChangeEvent<HTMLInputElement>) => {
@@ -143,6 +157,7 @@ function App() {
       setUploads((currentUploads) => [...currentUploads, successfulUpload]);
       setComparison(uploadedComparison);
       setComparisonFilename(selectedFile.name);
+      setComparisonUploadId(successfulUpload.id);
     } catch (reportError) {
       setError(
         reportError instanceof Error
@@ -157,6 +172,28 @@ function App() {
   const closeReportModal = () => {
     setSelectedUpload(null);
     openedByButton.current?.focus();
+  };
+
+  const requestReportReview = (upload: UploadedReport) => {
+    const paymentReferences = upload.comparison
+      .filter((result) => result.status === 'unexpected report reference')
+      .map((result) => result.paymentReference);
+
+    setReviewRequests((requests) => [
+      ...requests,
+      { uploadId: upload.id, paymentReferences },
+    ]);
+  };
+
+  const requestPaymentReview = (result: ReconciliationResult) => {
+    setPaymentReviewRequests((requests) => [
+      ...requests,
+      {
+        uploadId: comparisonUploadId,
+        paymentReference: result.paymentReference,
+        status: result.status,
+      },
+    ]);
   };
 
   useEffect(() => {
@@ -214,6 +251,7 @@ function App() {
             </th>
             <th scope="col" className="amount">Difference</th>
             <th scope="col">Comparison result</th>
+            <th scope="col">Review</th>
           </tr>
         </thead>
         <tbody>
@@ -250,6 +288,26 @@ function App() {
                     '—'
                   )}
                 </td>
+                <td>
+                  {result && result.status !== 'matched' ? (
+                    paymentReviewRequests.some(
+                      (request) =>
+                        request.uploadId === comparisonUploadId &&
+                        request.paymentReference === result.paymentReference,
+                    ) ? (
+                      'Review requested'
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => requestPaymentReview(result)}
+                      >
+                        Request payment review
+                      </button>
+                    )
+                  ) : (
+                    '—'
+                  )}
+                </td>
               </tr>
             );
           })}
@@ -272,6 +330,9 @@ function App() {
               const unexpectedCount = upload.comparison.filter(
                 (result) => result.status === 'unexpected report reference',
               ).length;
+              const reviewRequested = reviewRequests.some(
+                (request) => request.uploadId === upload.id,
+              );
 
               return (
                 <tr key={upload.id}>
@@ -281,6 +342,7 @@ function App() {
                     {unexpectedCount > 0
                       ? `${unexpectedCount} unexpected reference${unexpectedCount === 1 ? '' : 's'}`
                       : 'None'}
+                    {reviewRequested && ' · Review requested'}
                   </td>
                   <td>
                     <button
@@ -312,6 +374,20 @@ function App() {
             <button type="button" onClick={closeReportModal}>
               Close
             </button>
+            {selectedUpload.comparison.some(
+              (result) => result.status === 'unexpected report reference',
+            ) && (
+              reviewRequests.some((request) => request.uploadId === selectedUpload.id) ? (
+                <p>Review requested</p>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => requestReportReview(selectedUpload)}
+                >
+                  Request report review
+                </button>
+              )
+            )}
             <table>
               <caption>Report preview</caption>
               <thead>
