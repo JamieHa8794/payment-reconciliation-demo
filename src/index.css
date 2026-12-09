@@ -13,3 +13,29 @@ h5,
 h6 {
   margin: 0;
 }
+
+main {
+  padding: 2rem;
+}
+
+table {
+  border-collapse: collapse;
+  margin-top: 1.5rem;
+  min-width: 36rem;
+}
+
+caption {
+  margin-bottom: 0.5rem;
+  text-align: left;
+}
+
+th,
+td {
+  padding: 0.5rem 1rem 0.5rem 0;
+  text-align: left;
+}
+
+.amount {
+  padding-right: 0;
+  text-align: right;
+}
