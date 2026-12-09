@@ -32,6 +32,10 @@ section a {
   margin-right: 1rem;
 }
 
+section p[role='alert'] {
+  color: #a00;
+}
+
 table {
   border-collapse: collapse;
   margin-top: 1.5rem;
